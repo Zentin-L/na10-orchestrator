@@ -1,0 +1,91 @@
+{
+  "name": "0.3a add api key",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "secrets",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "fab75dff-4ade-401b-bad0-f3430cb48141",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sessionToken = $input.item.json.query.session || '';\n\nconst html = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n  <title>API Keys</title>\n  <style>\n    * { margin: 0; padding: 0; box-sizing: border-box; }\n    body {\n      font-family: 'Segoe UI', sans-serif;\n      background: #0f0f0f;\n      color: #fff;\n      padding: 2rem;\n    }\n    .container {\n      max-width: 600px;\n      margin: 0 auto;\n      background: #1a1a2e;\n      padding: 2.5rem;\n      border-radius: 16px;\n      box-shadow: 0 0 40px rgba(99,102,241,0.15);\n    }\n    h1 { color: #6366f1; margin-bottom: 0.5rem; }\n    p.sub { color: #888; margin-bottom: 2rem; font-size: 14px; }\n    label {\n      display: block;\n      margin-bottom: 0.5rem;\n      font-size: 14px;\n      color: #aaa;\n    }\n    select, input {\n      width: 100%;\n      padding: 12px;\n      margin-bottom: 1rem;\n      border: 1px solid #333;\n      border-radius: 8px;\n      background: #0f0f0f;\n      color: #fff;\n      font-size: 14px;\n    }\n    input:focus, select:focus {\n      outline: none;\n      border-color: #6366f1;\n    }\n    button {\n      width: 100%;\n      padding: 14px;\n      background: #6366f1;\n      color: #fff;\n      border: none;\n      border-radius: 8px;\n      font-size: 16px;\n      cursor: pointer;\n      transition: 0.2s;\n    }\n    button:hover { background: #4f46e5; }\n    .warning {\n      background: #fef3c7;\n      color: #92400e;\n      padding: 12px;\n      border-radius: 8px;\n      margin-bottom: 1rem;\n      font-size: 13px;\n    }\n    .back { margin-top: 1rem; text-align: center; }\n    .back a { color: #6366f1; text-decoration: none; }\n  </style>\n</head>\n<body>\n  <div class=\"container\">\n    <h1>🔐 API Keys</h1>\n    <p class=\"sub\">Add your API keys to enable AI features</p>\n    \n    <div class=\"warning\">\n      ⚠️ Your keys are encrypted and never shared. Only you can use them.\n    </div>\n    \n    <form method=\"POST\" action=\"/webhook/secrets\">\n      <input type=\"hidden\" name=\"session\" value=\"${sessionToken}\">\n      \n      <label>Provider</label>\n      <select name=\"provider\" required>\n        <option value=\"\">Select provider...</option>\n        <option value=\"openai\">OpenAI</option>\n        <option value=\"anthropic\">Anthropic (Claude)</option>\n        <option value=\"gemini\">Gemini</option>\n      </select>\n      \n      <label>API Key</label>\n      <input type=\"password\" name=\"api_key\" placeholder=\"sk-...\" required>\n      \n      <button type=\"submit\">💾 Save Key</button>\n    </form>\n    \n    <div class=\"back\">\n      <a href=\"/webhook/dashboard?session=${sessionToken}\">← Back to Dashboard</a>\n    </div>\n  </div>\n</body>\n</html>`;\n\nreturn { html: html };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e2927d79-ed43-450f-81a1-b22e19308b8e",
+      "name": "build secrets form"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        0
+      ],
+      "id": "ce357790-0c73-4da6-9077-88fc5068552a",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "build secrets form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build secrets form": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {},
+  "id": "xWXSqXI0ZGnLDjdu",
+  "tags": []
+}

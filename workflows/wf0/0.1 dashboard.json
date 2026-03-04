@@ -1,0 +1,166 @@
+{
+  "name": "0.1 dashboard",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "dashboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "48f99c15-dfaa-4454-a1b5-07f5d928cc89",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const query = $input.first().json.query || {};\nconst userType = query.user || 'unknown';\n\nreturn [{\n  json: {\n    userType: userType,\n    isGuest: userType === 'guest'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "b6eeae17-523d-4102-9fe9-9112b5b444ae",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "4c2753a0-3e39-482d-9053-855db94b0cb2",
+              "leftValue": "={{ $json.isGuest }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        400,
+        0
+      ],
+      "id": "f429a7af-f6c7-49b7-bde2-c19c0521e2f5",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><title>Dashboard</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#fff}.topbar{background:#1a1a2e;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #222}.topbar h2{font-size:18px}.topbar .user{color:#888;font-size:14px}.topbar .signup-btn{padding:8px 16px;background:#6366f1;color:#fff;text-decoration:none;border-radius:6px;font-size:12px}.container{max-width:800px;margin:40px auto;padding:0 20px}.section-title{font-size:16px;color:#888;margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}.card{background:#1a1a2e;padding:24px;border-radius:12px;border:1px solid #222;cursor:pointer;transition:all 0.2s;position:relative}.card:hover{border-color:#6366f1}.card h3{margin-bottom:8px;font-size:16px}.card p{color:#888;font-size:13px}.card .lock{position:absolute;top:12px;right:12px;font-size:18px}.locked{opacity:0.5}.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;z-index:999}.modal{background:#1a1a2e;padding:40px;border-radius:16px;text-align:center;width:400px;box-shadow:0 0 40px rgba(239,68,68,0.15)}.modal h2{margin-bottom:12px;color:#ef4444}.modal p{color:#888;font-size:14px;margin-bottom:20px}.modal .btn{display:inline-block;padding:12px 32px;background:#6366f1;color:#fff;text-decoration:none;border-radius:8px;font-size:14px}.modal .cancel{display:block;margin-top:12px;color:#888;font-size:12px;cursor:pointer}</style></head><body><div class=\"topbar\"><h2>🚀 Web App Planner</h2><div class=\"user\">👤 Guest Mode <a class=\"signup-btn\" href=\"/webhook/auth\">Sign Up</a></div></div><div class=\"container\"><div class=\"section-title\">Available Features</div><div class=\"grid\"><div class=\"card\" onclick=\"window.location='/webhook/auth'\"><h3>📋 View Sitemap</h3><p>Browse example project structures</p></div><div class=\"card\" onclick=\"window.location='/webhook/auth'\"><h3>🎨 UI Examples</h3><p>See sample component layouts</p></div></div><div class=\"section-title\">🔒 Requires Sign Up</div><div class=\"grid\"><div class=\"card locked\" onclick=\"showLogin()\"><span class=\"lock\">🔒</span><h3>💬 Enter Prompt</h3><p>Describe your web app idea</p></div><div class=\"card locked\" onclick=\"showLogin()\"><span class=\"lock\">🔒</span><h3>🔑 API Keys</h3><p>Add your OpenAI or other keys</p></div><div class=\"card locked\" onclick=\"showLogin()\"><span class=\"lock\">🔒</span><h3>⚙️ Run Planner</h3><p>Generate your app blueprint</p></div><div class=\"card locked\" onclick=\"showLogin()\"><span class=\"lock\">🔒</span><h3>📦 Export Project</h3><p>Download your project files</p></div></div></div><div class=\"modal-overlay\" id=\"loginModal\"><div class=\"modal\"><h2>🔒 Sign Up Required</h2><p>This feature needs a verified account to work</p><a class=\"btn\" href=\"/webhook/auth\">Sign Up Now →</a><span class=\"cancel\" onclick=\"document.getElementById('loginModal').style.display='none'\">Maybe Later</span></div></div><script>function showLogin(){document.getElementById('loginModal').style.display='flex'}</script></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        608,
+        -96
+      ],
+      "id": "406519d4-657b-4384-9213-373abf8a3629",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><title>Dashboard</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#fff}.topbar{background:#1a1a2e;padding:16px 32px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #222}.topbar h2{font-size:18px}.topbar .user{color:#22c55e;font-size:14px}.container{max-width:800px;margin:40px auto;padding:0 20px}.section-title{font-size:16px;color:#888;margin-bottom:16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:32px}.card{background:#1a1a2e;padding:24px;border-radius:12px;border:1px solid #222;cursor:pointer;transition:all 0.2s}.card:hover{border-color:#6366f1;transform:translateY(-2px)}.card h3{margin-bottom:8px;font-size:16px}.card p{color:#888;font-size:13px}</style></head><body><div class=\"topbar\"><h2>🚀 Web App Planner</h2><div class=\"user\">✅ Verified User</div></div><div class=\"container\"><div class=\"section-title\">Your Tools</div><div class=\"grid\"><div class=\"card\" onclick=\"window.location='/webhook/prompt'\"><h3>💬 Enter Prompt</h3><p>Describe your web app idea</p></div><div class=\"card\" onclick=\"window.location='/webhook/secrets?session={{ $('Webhook').item.json.query.session }}'\"><h3>🔑 API Keys</h3><p>Add your OpenAI or other keys</p></div><div class=\"card\" onclick=\"window.location='/webhook/planner'\"><h3>⚙️ Run Planner</h3><p>Generate your app blueprint</p></div><div class=\"card\" onclick=\"window.location='/webhook/export'\"><h3>📦 Export Project</h3><p>Download your project files</p></div></div><div class=\"section-title\">Planning Tools</div><div class=\"grid\"><div class=\"card\" onclick=\"window.location='/webhook/sitemap'\"><h3>📋 Sitemap</h3><p>View your app structure</p></div><div class=\"card\" onclick=\"window.location='/webhook/features'\"><h3>📝 Features</h3><p>Manage feature requirements</p></div></div></div></body></html> ",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        608,
+        96
+      ],
+      "id": "fb75eaec-da9a-43ec-b1b9-ab22adf592a0",
+      "name": "Respond to Webhook1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {},
+  "id": "36RC5MplgSgFvJLO",
+  "tags": []
+}

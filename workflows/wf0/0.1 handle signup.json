@@ -1,0 +1,149 @@
+{
+  "name": "0.1 handle signup",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "signup",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9c272290-d5f6-4cd8-bfce-16456c125a6e",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const code = Math.floor(100000 + Math.random() * 900000).toString();\nconst expiryMs = Date.now() + (3 * 60 * 1000);\n\nconst input = $input.first().json;\nconst email = input.body?.email || input.email || '';\nconst name = input.body?.name || input.name || '';\n\nif (!email) {\n  throw new Error('No email found');\n}\n\nreturn [{\n  json: {\n    email: email,\n    name: name,\n    token: code,\n    expiry: expiryMs.toString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "9706cb90-5d78-4d23-ab6a-4a67115d428c",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "fromEmail": "5003423.siddharth@gmail.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Your login link",
+        "html": "=<!DOCTYPE html><html><body style=\"margin:0;padding:0;background:#0f0f0f;font-family:'Segoe UI',sans-serif\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#0f0f0f;padding:40px 0\"><tr><td align=\"center\"><table width=\"480\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#1a1a2e;border-radius:16px;padding:40px;box-shadow:0 0 40px rgba(99,102,241,0.15)\"><tr><td align=\"center\" style=\"font-size:48px;padding-bottom:16px\">🔐</td></tr><tr><td align=\"center\" style=\"color:#ffffff;font-size:24px;font-weight:bold;padding-bottom:8px\">Verification Code</td></tr><tr><td align=\"center\" style=\"color:#888888;font-size:14px;padding-bottom:24px\">Hi {{ $json.name }}, use the code below to verify your account</td></tr><tr><td align=\"center\" style=\"padding-bottom:24px\"><table cellpadding=\"0\" cellspacing=\"0\" style=\"background:#0f0f0f;border-radius:12px;border:1px solid #6366f1;padding:20px 40px\"><tr><td align=\"center\" style=\"font-size:36px;font-weight:bold;letter-spacing:12px;color:#6366f1;font-family:monospace\">{{ $json.token }}</td></tr></table></td></tr><tr><td align=\"center\" style=\"padding-bottom:16px\"><table cellpadding=\"0\" cellspacing=\"0\" style=\"background:#6366f1;border-radius:8px\"><tr><td style=\"padding:12px 32px\"><a href=\"http://localhost:5678/webhook/verify-page\" style=\"color:#ffffff;text-decoration:none;font-size:14px;font-weight:bold\">Enter Code →</a></td></tr></table></td></tr><tr><td align=\"center\" style=\"color:#555555;font-size:12px;padding-top:16px\">⏱️ This code expires in 15 minutes</td></tr><tr><td align=\"center\" style=\"color:#333333;font-size:11px;padding-top:24px;border-top:1px solid #222222\">If you did not request this code, please ignore this email</td></tr></table></td></tr></table></body></html>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        -80
+      ],
+      "id": "141a474a-58f8-411a-9b59-4521c1537677",
+      "name": "Send an Email"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html><head><meta http-equiv=\"refresh\" content=\"0;url=/webhook/verify-page?email={{ $json.email }}\"></head><body></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        624,
+        -80
+      ],
+      "id": "ff6692a4-9967-45aa-9ec3-1ff8a15cf080",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO auth_users (email, name, token_hash, token_expiry, verified)\nVALUES ($1, $2, $3, $4, false)\nON CONFLICT (email) DO UPDATE\nSET token_hash = $3, token_expiry = $4;",
+        "options": {
+          "queryReplacement": "=Parameter 1    → {{ $json.email }}   \nParameter 2    → {{ $json.name }}   \nParameter 3    → {{ $json.token }}    \nParameter 4    → {{ $json.expiry }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        416,
+        80
+      ],
+      "id": "f6493e84-9532-4758-8f34-61fc7c803ce9",
+      "name": "Execute a SQL query"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "2khRp5H5RYjqKPGo",
+  "tags": []
+}

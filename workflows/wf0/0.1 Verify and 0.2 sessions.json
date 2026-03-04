@@ -1,0 +1,424 @@
+{
+  "name": "0.1 Verify and 0.2 sessions",
+  "nodes": [
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><title>Verify</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh}.card{background:#1a1a2e;padding:40px;border-radius:16px;width:400px;box-shadow:0 0 40px rgba(99,102,241,0.15)}.icon{text-align:center;font-size:48px;margin-bottom:16px}h1{text-align:center;margin-bottom:8px;font-size:24px}p.sub{text-align:center;color:#888;margin-bottom:24px;font-size:14px}label{display:block;margin-bottom:6px;font-size:14px;color:#aaa}input{width:100%;padding:14px;margin-bottom:12px;border:1px solid #333;border-radius:8px;background:#0f0f0f;color:#fff;font-size:18px;text-align:center;letter-spacing:6px}input:focus{outline:none;border-color:#6366f1}button{width:100%;padding:14px;background:#6366f1;color:#fff;border:none;border-radius:8px;font-size:16px;cursor:pointer;transition:background 0.2s}button:hover{background:#4f46e5}.footer{text-align:center;margin-top:16px;font-size:12px;color:#555}a{color:#6366f1}.email-input{letter-spacing:normal;text-align:left;font-size:14px}</style></head><body><div class=\"card\"><div class=\"icon\">🔐</div><h1>Enter Verification Code</h1><p class=\"sub\">Check your email for the 6-digit code</p><form method=\"POST\" action=\"/webhook/verify-page\"><label>Email</label><input class=\"email-input\" type=\"email\" name=\"email\" placeholder=\"you@example.com\" required><label>Verification Code</label><input type=\"text\" name=\"code\" placeholder=\"000000\" maxlength=\"6\" required><button type=\"submit\">Verify ✅</button></form><div class=\"footer\">Didnt get a code? <a href=\"/webhook/auth\">Resend</a></div></div></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        0
+      ],
+      "id": "b4597611-b8f0-40d3-a225-7fe7123a0c21",
+      "name": "FormPage"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, email, name\nFROM auth_users\nWHERE email = $1\nAND token_hash = $2\nAND CAST(token_expiry AS bigint) > $3;",
+        "options": {
+          "queryReplacement": "={{ $json.email }}\n{{ $json.code }}\n{{ Date.now() }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        400,
+        192
+      ],
+      "id": "af65c8c9-6817-4828-8360-ee02b367a14c",
+      "name": "Execute a SQL query",
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b0157cf2-65ef-4efd-83f7-5fd4d8a95d68",
+              "leftValue": "={{ $json.found }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        624,
+        160
+      ],
+      "id": "a830b416-a959-468b-a1f0-888ad9567408",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE auth_users \nSET verified = true, token_hash = NULL, token_expiry = NULL \nWHERE id = {{ $('Execute a SQL query').item.json.id }}\nRETURNING id, email, name;",
+        "options": {
+          "queryReplacement": "={{ $json.id }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        832,
+        96
+      ],
+      "id": "95d06fb2-fbd3-4501-a5ff-548110086078",
+      "name": "Execute a SQL query1"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html><html><head><meta http-equiv=\"refresh\" content=\"2;url=/webhook/dashboard?session={{ $json.session_token }}\"><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh}.card{background:#1a1a2e;padding:48px;border-radius:16px;text-align:center;width:480px;box-shadow:0 0 40px rgba(34,197,94,0.15)}.icon{font-size:48px;margin-bottom:16px}h1{color:#22c55e;margin-bottom:12px}p{color:#888;font-size:14px}</style></head><body><div class=\"card\"><div class=\"icon\">✅</div><h1>Account Verified!</h1><p>Redirecting to dashboard...</p></div></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1456,
+        96
+      ],
+      "id": "943d03cc-9e29-4bb8-a4b8-900a70ebfa6f",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><title>Error</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh}.card{background:#1a1a2e;padding:48px;border-radius:16px;text-align:center;width:420px;box-shadow:0 0 40px rgba(239,68,68,0.15)}.icon{font-size:48px;margin-bottom:16px}h1{color:#ef4444;margin-bottom:12px}p{color:#888;font-size:14px;line-height:1.6}a{color:#6366f1}</style></head><body><div class=\"card\"><div class=\"icon\">❌</div><h1>Invalid or Expired Code</h1><p>The code you entered may have expired or is incorrect</p><p style=\"margin-top:16px\"><a href=\"/webhook/verify-page\">Try Again →</a></p><p><a href=\"/webhook/auth\">Request New Code →</a></p></div></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        832,
+        256
+      ],
+      "id": "f53d432e-ee56-4804-8468-6ceb78f11d1d",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || {};\nconst email = body.email || '';\nconst code = body.code || '';\n\nif (!email || !code) {\n  return [{ json: { verified: false } }];\n}\n\nreturn [{ json: { email: email, code: code, verified: 'pending' } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        384
+      ],
+      "id": "fd900c45-0388-469b-87ea-a0ffda87d9d5",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nlet id = null;\n\ntry {\n  if (items && items.length > 0 && items[0].json && items[0].json.id) {\n    id = items[0].json.id;\n  }\n} catch(e) {\n  id = null;\n}\n\nif (id) {\n  return [{ json: { id: id, found: true } }];\n} else {\n  return [{ json: { id: null, found: false } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        352
+      ],
+      "id": "ff13247f-bc38-44c5-92d8-791171e6fecd",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const prev = $input.first().json;\nconst userId = prev.id;\nfunction generateUUIDv4() {\n  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {\n    const r = Math.random() * 16 | 0;\n    const v = c === 'x' ? r : (r & 0x3 | 0x8);\n    return v.toString(16);\n  });\n}\nconst sessionId = 'sess_' + generateUUIDv4();\nconst expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();\n\nreturn [{\n  json: {\n    userId: userId,\n    sessionId: sessionId,\n    expiresAt: expiresAt\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        96
+      ],
+      "id": "39578c51-9d4c-46f9-a2f5-7c6b10a56714",
+      "name": "createsessions"
+    },
+    {
+      "parameters": {
+        "schema": {
+          "__rl": true,
+          "value": "public",
+          "mode": "list",
+          "cachedResultName": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "sessions",
+          "mode": "list",
+          "cachedResultName": "sessions"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $json.userId }}",
+            "session_token": "={{ $json.sessionId }}",
+            "expires_at": "={{ $json.expiresAt }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "session_token",
+              "displayName": "session_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "expires_at",
+              "displayName": "expires_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1248,
+        96
+      ],
+      "id": "17544f74-9ea0-4c91-899b-208789e33a0f",
+      "name": "savesession"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "verify-page",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        160
+      ],
+      "id": "7bb87689-de14-4742-92e0-ebebc78e5a04",
+      "name": "HandleCodeWF4"
+    },
+    {
+      "parameters": {
+        "path": "verify-page",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "4c26f808-44e9-4065-913d-cbdea1336ce2",
+      "name": "ShowFormWF3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "createsessions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "createsessions": {
+      "main": [
+        [
+          {
+            "node": "savesession",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "savesession": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HandleCodeWF4": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ShowFormWF3": {
+      "main": [
+        [
+          {
+            "node": "FormPage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "O1Z0tczCCxt4Nyic",
+  "tags": []
+}

@@ -1,0 +1,92 @@
+{
+  "name": "0.1 Guest login",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "guest",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "2eda708d-b481-4749-aacc-d0fe19557727",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const guestId = 'guest_' + Math.floor(Math.random() * 1000000);\n\nreturn [{\n  json: {\n    guestId: guestId,\n    name: 'Guest User',\n    type: 'guest'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "17d65fa2-5712-4a12-abd2-116780bb6fb8",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\"><title>Welcome Guest</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Segoe UI',sans-serif;background:#0f0f0f;color:#fff;display:flex;justify-content:center;align-items:center;min-height:100vh}.card{background:#1a1a2e;padding:48px;border-radius:16px;text-align:center;width:520px;box-shadow:0 0 40px rgba(99,102,241,0.15)}.icon{font-size:48px;margin-bottom:16px}h1{color:#6366f1;margin-bottom:12px}p{color:#888;font-size:14px;line-height:1.6}.features{text-align:left;margin:24px 0;padding:0 20px}.feature{display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #222;font-size:14px}.feature .label{flex:1;color:#ccc}.feature .yes{color:#22c55e}.feature .no{color:#ef4444}.btn{display:inline-block;margin-top:24px;padding:12px 32px;background:#6366f1;color:#fff;text-decoration:none;border-radius:8px;font-size:14px}.btn:hover{background:#4f46e5}.btn-outline{display:inline-block;margin-top:12px;padding:12px 32px;background:transparent;color:#6366f1;text-decoration:none;border:1px solid #6366f1;border-radius:8px;font-size:14px}.btn-outline:hover{background:#6366f1;color:#fff}.warn{background:#1a1a0e;border:1px solid #854d0e;border-radius:8px;padding:12px;margin-top:20px;font-size:12px;color:#eab308}.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;z-index:999}.modal{background:#1a1a2e;padding:40px;border-radius:16px;text-align:center;width:400px}.modal h2{margin-bottom:12px;color:#ef4444}.modal p{color:#888;font-size:14px;margin-bottom:20px}</style></head><body><div class=\"card\"><div class=\"icon\">👤</div><h1>Welcome, Guest!</h1><p>You are browsing with limited access</p><div class=\"features\"><div class=\"feature\"><span class=\"label\">Browse Dashboard</span><span class=\"yes\">✅ Available</span></div><div class=\"feature\"><span class=\"label\">View Features</span><span class=\"yes\">✅ Available</span></div><div class=\"feature\"><span class=\"label\">Type Prompts</span><span class=\"no\">🔒 Sign Up Required</span></div><div class=\"feature\"><span class=\"label\">Access API Keys</span><span class=\"no\">🔒 Sign Up Required</span></div><div class=\"feature\"><span class=\"label\">Run Workflows</span><span class=\"no\">🔒 Sign Up Required</span></div><div class=\"feature\"><span class=\"label\">Save Projects</span><span class=\"no\">🔒 Sign Up Required</span></div></div><a class=\"btn\" href=\"/webhook/dashboard?user=guest\">Browse Dashboard →</a><br><a class=\"btn-outline\" href=\"/webhook/auth\">Sign Up for Full Access →</a><div class=\"warn\">⚠️ Guest sessions are temporary and nothing is saved</div></div><div class=\"modal-overlay\" id=\"loginModal\"><div class=\"modal\"><h2>🔒 Sign Up Required</h2><p>This feature requires a verified account</p><a class=\"btn\" href=\"/webhook/auth\">Sign Up Now →</a><br><br><a href=\"#\" onclick=\"document.getElementById('loginModal').style.display='none'\" style=\"color:#888;font-size:12px\">Cancel</a></div></div></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        416,
+        0
+      ],
+      "id": "42f74cbb-be6b-4ad4-bd55-afafc2049e00",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {},
+  "id": "hmu5dsApntjwoIYY",
+  "tags": []
+}

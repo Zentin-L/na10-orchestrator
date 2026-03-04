@@ -1,0 +1,196 @@
+{
+  "name": "0.3c get api key",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2c1c205f-dc9d-4f82-be65-5e3d17613b5d",
+              "name": "userId",
+              "value": "={{ $json.userId }}",
+              "type": "string"
+            },
+            {
+              "id": "eb867d3a-ddf6-4a11-9b5e-622b2d870408",
+              "name": "provider",
+              "value": "={{ $json.provider }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "a4565536-5acd-4b2a-baf7-a82dcb940118",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT api_key_encrypted, is_valid \nFROM user_secrets \nWHERE user_id = {{ $json.userId }} \n  AND provider = '{{ $json.provider }}'\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        368,
+        16
+      ],
+      "id": "92ce44a1-79db-409e-b71c-c6b77adbe980",
+      "name": "Execute a SQL query"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "98968a45-688a-4e08-9b8f-03ecf4116a8e",
+              "leftValue": "={{ $json.api_key_encrypted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        576,
+        16
+      ],
+      "id": "e2272a35-1152-4aed-8876-3fe2105cb9c2",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get encrypted key from Postgres\nconst encryptedKey = $input.first().json.api_key_encrypted;\nconst isValid = $input.first().json.is_valid;\n\n// Decrypt (Base64 for now)\nconst decryptedKey = Buffer.from(encryptedKey, 'base64').toString('utf-8');\n\nreturn {\n  success: true,\n  apiKey: decryptedKey,\n  isValid: isValid,\n  warning: isValid ? null : 'API key not yet validated'\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -80
+      ],
+      "id": "49993d0f-c9bb-4f7e-b078-df693236cbe2",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  success: false,\n  error: 'API key not found for this provider'\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        112
+      ],
+      "id": "39bd05bb-8d77-4caa-85e5-e006e35e8e20",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "userId"
+            },
+            {
+              "name": "provider"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "17316f4c-13d1-46f9-8fd8-a363a34d181f",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "bRthcJDRnWX6FCq2",
+  "tags": []
+}

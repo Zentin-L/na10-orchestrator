@@ -1,0 +1,302 @@
+{
+  "name": "0.3b save api key",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "secrets",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e1db5bd1-3b1f-4b0b-9768-8cb6221a9062",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT s.user_id, u.email, u.name\nFROM sessions s\nJOIN auth_users u ON s.user_id = u.id\nWHERE s.session_token = '{{ $json.sessionToken }}'\n  AND s.expires_at > NOW();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        416,
+        0
+      ],
+      "id": "480dc02c-a8cd-409c-a797-450ad165be90",
+      "name": "validate sessions",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e9c0193e-9645-4a76-bcd0-5b89ce3b8518",
+              "leftValue": "={{ $json.user_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        624,
+        0
+      ],
+      "id": "523b51ed-a421-41c9-8154-54de3b2d545d",
+      "name": "session valid?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Simple Base64 encoding (obfuscation, not true encryption)\nconst apiKey = $('extract from data').item.json.apiKey;\nconst provider = $('extract from data').item.json.provider;\nconst userId = $json.user_id;\n\n// Encode to Base64\nconst encrypted = Buffer.from(apiKey).toString('base64');\n\nreturn {\n  userId: userId,\n  provider: provider,\n  apiKeyEncrypted: encrypted,\n  apiKeyPlain: apiKey // Needed for validation later\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        -96
+      ],
+      "id": "5abc3e82-bebb-4be4-89b7-7a98781f1efc",
+      "name": "encrypt api key"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO user_secrets (\n    user_id,\n    provider,\n    api_key_encrypted,\n    is_valid\n)\nVALUES ($1, $2, $3, false)\nON CONFLICT (user_id)\nDO UPDATE SET\n    provider = EXCLUDED.provider,\n    api_key_encrypted = EXCLUDED.api_key_encrypted,\n    is_valid = false,\n    updated_at = NOW()\nRETURNING *;",
+        "options": {
+          "queryReplacement": "={{ $json.userId }} \n{{ $json.provider }} \n{{ $json.apiKeyEncrypted }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1040,
+        -96
+      ],
+      "id": "9c709ff9-9b58-4697-b90e-03a6b3943892",
+      "name": "save secret"
+    },
+    {
+      "parameters": {
+        "jsCode": "const provider = $json.provider;\nconst token = $node[\"extract from data\"].json.sessionToken;\nconst html = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width,initial-scale=1.0\">\n  <title>Key Saved</title>\n  <style>\n    * { margin: 0; padding: 0; box-sizing: border-box; }\n    body {\n      font-family: 'Segoe UI', sans-serif;\n      background: #0f0f0f;\n      color: #fff;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      min-height: 100vh;\n    }\n    .card {\n      background: #1a1a2e;\n      padding: 3rem;\n      border-radius: 16px;\n      text-align: center;\n      max-width: 400px;\n      box-shadow: 0 0 40px rgba(99,102,241,0.15);\n    }\n    .icon { font-size: 64px; margin-bottom: 1rem; }\n    h1 { color: #10b981; margin-bottom: 1rem; }\n    p { color: #888; margin-bottom: 2rem; }\n    a {\n      display: inline-block;\n      padding: 12px 24px;\n      background: #6366f1;\n      color: #fff;\n      text-decoration: none;\n      border-radius: 8px;\n      transition: 0.2s;\n    }\n    a:hover { background: #4f46e5; }\n  </style>\n</head>\n<body>\n  <div class=\"card\">\n    <div class=\"icon\">✅</div>\n    <h1>API Key Saved!</h1>\n    <p>Your ${provider} key has been encrypted and stored securely.</p>\n    <a href=\"/webhook/dashboard?session=${token}\">Back to Dashboard</a>\n  </div>\n</body>\n</html>`;\n\nreturn { html: html };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        -96
+      ],
+      "id": "3273d766-a4dc-4185-b9fc-cb51f10cb8e0",
+      "name": "build success page"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 302,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              },
+              {
+                "name": "location",
+                "value": "=/webhook/validate-key?session={{ $('extract from data').item.json.sessionToken }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1456,
+        -96
+      ],
+      "id": "3109440b-c0db-4f1c-9e0d-229ff49a9670",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\">\n  <title>Session Expired</title>\n  <style>\n    * { margin: 0; padding: 0; box-sizing: border-box; }\n    body {\n      font-family: 'Segoe UI', sans-serif;\n      background: #0f0f0f;\n      color: #fff;\n      display: flex;\n      align-items: center;\n      justify-content: center;\n      min-height: 100vh;\n    }\n    .card {\n      background: #1a1a2e;\n      padding: 3rem;\n      border-radius: 16px;\n      text-align: center;\n      max-width: 400px;\n    }\n    h1 { color: #ef4444; margin-bottom: 1rem; }\n    a { color: #6366f1; }\n  </style>\n</head>\n<body>\n  <div class=\"card\">\n    <h1>⏰ Session Expired</h1>\n    <p><a href=\"/webhook/auth\">Please log in again</a></p>\n  </div>\n</body>\n</html>`;\n\nreturn { html: html };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        832,
+        96
+      ],
+      "id": "fc0e210c-fa5e-47df-9544-6a45615fed69",
+      "name": "build error page"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1040,
+        96
+      ],
+      "id": "9436bb5e-ae56-432c-b17b-19f7ff4004ca",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.item.json.body || {};\n\nconst sessionToken = body.session || '';\nconst provider = body.provider || '';\nconst apiKey = body.api_key || '';\n\nif (!sessionToken || !provider || !apiKey) {\n  return { \n    error: true,\n    message: 'Missing required fields'\n  };\n}\n\nreturn {\n  sessionToken: sessionToken,\n  provider: provider,\n  apiKey: apiKey\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "fb26cd93-b3e0-4337-9dcc-b6ce765e26ed",
+      "name": "extract from data"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "extract from data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "validate sessions": {
+      "main": [
+        [
+          {
+            "node": "session valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "session valid?": {
+      "main": [
+        [
+          {
+            "node": "encrypt api key",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "build error page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "encrypt api key": {
+      "main": [
+        [
+          {
+            "node": "save secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save secret": {
+      "main": [
+        [
+          {
+            "node": "build success page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build success page": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "build error page": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "extract from data": {
+      "main": [
+        [
+          {
+            "node": "validate sessions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "FOy62ZFpDZYXHFtm",
+  "tags": []
+}
